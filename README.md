@@ -51,11 +51,44 @@ Run `install` again after editing `tmux_guard.py`; cron uses the installed copy.
 tmux-guard recover              # show the plan, ask, restore
 tmux-guard recover --dry-run    # only show the commands
 tmux-guard list                 # saved snapshots; restore one with recover --snapshot KEY
-tmux-guard uninstall            # remove the cron job and the recovery key's access
+tmux-guard uninstall            # stop the guard, see below
 ```
 
 After a crash, run `recover` before opening Codex yourself. All Codex windows share one background
 service, and turning remote control on later restarts it.
+
+Day to day there is nothing to do: opened and closed sessions are picked up at the next check. Before a
+planned reboot, close sessions you do not want back more than 10 minutes ahead; anything closed later is
+treated as part of a crash and restored.
+
+## Stop and restart
+
+Stop everything. Running sessions are not affected; settings and snapshots stay on disk:
+
+```sh
+tmux-guard uninstall            # removes the cron job and the recovery key's access
+```
+
+Start again, from the folder with this repository:
+
+```sh
+rm -rf ~/.local/state/tmux-guard
+python3 tmux_guard.py install
+tmux-guard enable-auto
+```
+
+The first line clears old snapshots. Without it, a reboot that happened while the guard was off is taken
+for a new crash, and old sessions are reopened.
+
+Stop only automatic recovery and keep the emails: set `"auto_recover": false` in the config file.
+`tmux-guard recover` still works by hand.
+
+Remove it for good:
+
+```sh
+tmux-guard uninstall
+rm -rf ~/.local/bin/tmux-guard ~/.config/tmux-guard ~/.local/state/tmux-guard
+```
 
 ## How it works
 
